@@ -379,6 +379,90 @@ function topProductosPorValor(ventas, k) {
         .map(([producto]) => producto);
 }
 
+function validarVentana(dias, k) {
+    if (
+        !Array.isArray(dias) ||
+        !Number.isInteger(k) ||
+        k < 1 ||
+        k > dias.length
+    ) {
+        throw new RangeError(
+            "k debe ser un entero entre 1 y la cantidad de días"
+        );
+    }
+}
+
+function mejorSemanaBruta(dias, k) {
+    validarVentana(dias, k);
+
+    let mejorTotal = -Infinity;
+    let mejorInicio = 0;
+
+    for (let inicio = 0; inicio <= dias.length - k; inicio++) {
+        let total = 0;
+
+        for (let dia = inicio; dia < inicio + k; dia++) {
+            total += dias[dia];
+        }
+
+        if (total > mejorTotal) {
+            mejorTotal = total;
+            mejorInicio = inicio;
+        }
+    }
+
+    return { total: mejorTotal, diaInicio: mejorInicio + 1 };
+}
+
+function mejorSemana(dias, k) {
+    validarVentana(dias, k);
+
+    let totalVentana = 0;
+    for (let dia = 0; dia < k; dia++) {
+        totalVentana += dias[dia];
+    }
+
+    let mejorTotal = totalVentana;
+    let mejorInicio = 0;
+
+    for (let dia = k; dia < dias.length; dia++) {
+        totalVentana += dias[dia] - dias[dia - k];
+
+        if (totalVentana > mejorTotal) {
+            mejorTotal = totalVentana;
+            mejorInicio = dia - k + 1;
+        }
+    }
+
+    return { total: mejorTotal, diaInicio: mejorInicio + 1 };
+}
+
+function parMasCercano(precios, presupuesto) {
+    const ordenados = [...precios].sort((a, b) => a.precio - b.precio);
+    let izquierda = 0;
+    let derecha = ordenados.length - 1;
+    let mejorTotal = -Infinity;
+    let mejorPar = null;
+
+    while (izquierda < derecha) {
+        const primero = ordenados[izquierda];
+        const segundo = ordenados[derecha];
+        const total = primero.precio + segundo.precio;
+
+        if (total <= presupuesto) {
+            if (total > mejorTotal) {
+                mejorTotal = total;
+                mejorPar = [primero.producto, segundo.producto];
+            }
+            izquierda += 1;
+        } else {
+            derecha -= 1;
+        }
+    }
+
+    return mejorPar ? { productos: mejorPar, total: mejorTotal } : null;
+}
+
 function ventasDelDia(ventas, fecha) {
     return ventas.filter(
         (venta) => venta.fecha === fecha && venta.cantidad > 0
@@ -409,6 +493,9 @@ export {
     primerClienteUnico,
     ventasValidas,
     resumenVentas,
+    mejorSemanaBruta,
+    mejorSemana,
+    parMasCercano,
     unidadesPorProducto,
     topProductosPorValor,
     ventasDelDia,

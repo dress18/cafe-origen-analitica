@@ -1,5 +1,6 @@
 import { performance } from "node:perf_hooks";
 import { generarVentas } from "./generador.js";
+import { ventasDiarias } from "./ventasDiarias.js";
 import {
     totalVendido,
     ventaMayor,
@@ -8,6 +9,8 @@ import {
     clientesRecurrentes,
     clientesRecurrentesSet,
     comprasPorCliente,
+    mejorSemanaBruta,
+    mejorSemana,
 } from "./analitica.js";
 
 const tamanos = [100, 1000, 10000, 100000];
@@ -80,3 +83,20 @@ console.log(
     "La versión original se limita a 10.000 ventas por su costo cuadrático."
 );
 console.table(medicionesClientes);
+
+const diasAleatorios = Array.from(
+    { length: 100000 },
+    () => Math.floor(Math.random() * 1000)
+);
+
+const tiemposVentana = [ventasDiarias, diasAleatorios].map((dias) => ({
+    n: dias.length,
+    mejorSemanaBrutaMs: medirMediana(
+        (datos) => mejorSemanaBruta(datos, 7),
+        dias
+    ),
+    mejorSemanaMs: medirMediana((datos) => mejorSemana(datos, 7), dias),
+}));
+
+console.log("VENTANA DE 7 DÍAS (ms; mediana de 5 ejecuciones)");
+console.table(tiemposVentana);

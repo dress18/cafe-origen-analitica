@@ -1,6 +1,7 @@
 import { ventas } from "./datos.js";
 import { generarVentas } from "./generador.js";
 import { catalogo } from "./catalogo.js";
+import { ventasDiarias } from "./ventasDiarias.js";
 import {
     totalVendido,
     totalVendidoM,
@@ -17,6 +18,9 @@ import {
     comboRegalo,
     productoEstrellaPorCiudad,
     primerClienteUnico,
+    mejorSemanaBruta,
+    mejorSemana,
+    parMasCercano,
 } from "./analitica.js";
 
 function mostrarComparacion(nombre, resultadoCiclo, resultadoMetodo) {
@@ -168,3 +172,65 @@ if (productoEstrellaPorCiudad([]).size !== 0) {
 }
 
 console.log("Producto estrella y primer cliente único: OK");
+
+const semanaBruta = mejorSemanaBruta(ventasDiarias, 7);
+const semanaVentana = mejorSemana(ventasDiarias, 7);
+
+if (
+    JSON.stringify(semanaBruta) !== JSON.stringify(semanaVentana) ||
+    JSON.stringify(semanaVentana) !==
+        JSON.stringify({ total: 3670, diaInicio: 24 })
+) {
+    throw new Error("Las versiones de mejor semana no coinciden en septiembre");
+}
+
+const ventasAleatorias = Array.from(
+    { length: 100000 },
+    () => Math.floor(Math.random() * 1000)
+);
+const semanaBrutaAleatoria = mejorSemanaBruta(ventasAleatorias, 7);
+const semanaVentanaAleatoria = mejorSemana(ventasAleatorias, 7);
+
+if (
+    JSON.stringify(semanaBrutaAleatoria) !==
+    JSON.stringify(semanaVentanaAleatoria)
+) {
+    throw new Error(
+        "Las versiones de mejor semana no coinciden con 100.000 días"
+    );
+}
+
+console.log("Mejor semana en septiembre y 100.000 días aleatorios: OK");
+
+const paresEsperados = [
+    {
+        presupuesto: 100000,
+        resultado: {
+            productos: ["Filtros de papel x100", "Origen Huila 1 kg"],
+            total: 97000,
+        },
+    },
+    {
+        presupuesto: 140000,
+        resultado: {
+            productos: ["Origen Sierra 500 g", "Prensa francesa"],
+            total: 140000,
+        },
+    },
+    { presupuesto: 40000, resultado: null },
+];
+
+for (const { presupuesto, resultado } of paresEsperados) {
+    if (
+        JSON.stringify(parMasCercano(catalogo, presupuesto)) !==
+        JSON.stringify(resultado)
+    ) {
+        throw new Error(`Par más cercano incorrecto para ${presupuesto}`);
+    }
+}
+
+if (JSON.stringify(catalogo) !== catalogoOriginal) {
+    throw new Error("parMasCercano no debe mutar el catálogo");
+}
+
+console.log("Pares más cercanos para los tres presupuestos: OK");
