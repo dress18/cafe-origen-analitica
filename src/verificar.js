@@ -1,5 +1,6 @@
 import { ventas } from "./datos.js";
 import { generarVentas } from "./generador.js";
+import { catalogo } from "./catalogo.js";
 import {
     totalVendido,
     totalVendidoM,
@@ -12,6 +13,10 @@ import {
     clientesRecurrentes,
     clientesRecurrentesSet,
     comprasPorCliente,
+    comboRegaloFuerzaBruta,
+    comboRegalo,
+    productoEstrellaPorCiudad,
+    primerClienteUnico,
 } from "./analitica.js";
 
 function mostrarComparacion(nombre, resultadoCiclo, resultadoMetodo) {
@@ -102,3 +107,64 @@ if (!totalesCoinciden) {
 }
 
 console.log("Versiones de totalCiudad con 10.000 ventas: OK");
+
+const pruebasRegalo = [
+    {
+        valor: 87000,
+        esperado: ["Origen Huila 500 g", "Origen Sierra 500 g"],
+    },
+    {
+        valor: 61000,
+        esperado: ["Origen Nariño 250 g", "Taza de cerámica"],
+    },
+    { valor: 100000, esperado: null },
+];
+const catalogoOriginal = JSON.stringify(catalogo);
+
+for (const { valor, esperado } of pruebasRegalo) {
+    const resultadoBruto = comboRegaloFuerzaBruta(catalogo, valor);
+    const resultadoMap = comboRegalo(catalogo, valor);
+    const normalizar = (resultado) => (resultado ? [...resultado].sort() : null);
+    const resultadoEsperado = esperado ? [...esperado].sort() : null;
+
+    if (
+        JSON.stringify(normalizar(resultadoBruto)) !==
+            JSON.stringify(resultadoEsperado) ||
+        JSON.stringify(normalizar(resultadoMap)) !==
+            JSON.stringify(resultadoEsperado)
+    ) {
+        throw new Error(`Combinación de regalo incorrecta para ${valor}`);
+    }
+}
+
+console.log("Combos de regalo por fuerza bruta y Map: OK");
+
+const estrellasEsperadas = new Map([
+    ["medellín", "Origen Huila 500 g"],
+    ["bogotá", "Origen Nariño 250 g"],
+    ["cali", "Prensa francesa"],
+    ["pereira", "Origen Huila 500 g"],
+]);
+
+if (
+    JSON.stringify([...productoEstrellaPorCiudad(ventas)]) !==
+    JSON.stringify([...estrellasEsperadas])
+) {
+    throw new Error("Producto estrella por ciudad incorrecto");
+}
+
+if (
+    primerClienteUnico(ventas) !== "C04" ||
+    primerClienteUnico([]) !== null ||
+    primerClienteUnico([{ cliente: "C01" }, { cliente: "C01" }]) !== null
+) {
+    throw new Error("La búsqueda del primer cliente único es incorrecta");
+}
+
+if (productoEstrellaPorCiudad([]).size !== 0) {
+    throw new Error(
+        "Una entrada vacía debe devolver un Map de estrellas vacío"
+    );
+}
+
+console.log("Producto estrella y primer cliente único: OK");

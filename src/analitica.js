@@ -93,6 +93,16 @@ function ticketPromedio(ventas) {
     return total / cantidadValidas;
 }
 
+function promedio(ventas) {
+    const unidades = unidadesVendidas(ventas);
+
+    if (unidades === 0) {
+        return 0;
+    }
+
+    return totalVendido(ventas) / unidades;
+}
+
 function ventasPorCiudad(ventas, ciudad) {
     const ciudadBuscada = ciudad.trim().toLowerCase();
     let total = 0;
@@ -222,6 +232,122 @@ function comprasPorCliente(ventas) {
         .map(([cliente]) => cliente);
 }
 
+function comboRegaloFuerzaBruta(catalogo, valor) {
+    for (let i = 0; i < catalogo.length; i++) {
+        for (let j = i + 1; j < catalogo.length; j++) {
+            const primero = catalogo[i];
+            const segundo = catalogo[j];
+
+            if (
+                primero.producto !== segundo.producto &&
+                primero.precio + segundo.precio === valor
+            ) {
+                return [primero.producto, segundo.producto];
+            }
+        }
+    }
+
+    return null;
+}
+
+function comboRegalo(catalogo, valor) {
+    const productosPorPrecio = new Map();
+
+    for (const producto of catalogo) {
+        const complemento = valor - producto.precio;
+        const candidatos = productosPorPrecio.get(complemento) ?? [];
+        const pareja = candidatos.find(
+            (candidato) => candidato.producto !== producto.producto
+        );
+
+        if (pareja) {
+            return [pareja.producto, producto.producto];
+        }
+
+        const vistosPorPrecio = productosPorPrecio.get(producto.precio) ?? [];
+        if (
+            vistosPorPrecio.length < 2 &&
+            !vistosPorPrecio.some(
+                (visto) => visto.producto === producto.producto
+            )
+        ) {
+            vistosPorPrecio.push(producto);
+            productosPorPrecio.set(producto.precio, vistosPorPrecio);
+        }
+    }
+
+    return null;
+}
+
+function productoEstrellaPorCiudad(ventas) {
+    const frecuenciasPorCiudad = new Map();
+
+    for (const venta of ventas) {
+        const ciudad = venta.ciudad.trim().toLowerCase();
+        let frecuenciasPorProducto = frecuenciasPorCiudad.get(ciudad);
+
+        if (!frecuenciasPorProducto) {
+            frecuenciasPorProducto = new Map();
+            frecuenciasPorCiudad.set(ciudad, frecuenciasPorProducto);
+        }
+
+        frecuenciasPorProducto.set(
+            venta.producto,
+            (frecuenciasPorProducto.get(venta.producto) ?? 0) + 1
+        );
+    }
+
+    const estrellas = new Map();
+
+    for (const [ciudad, frecuenciasPorProducto] of frecuenciasPorCiudad) {
+        let productoEstrella = null;
+        let frecuenciaMaxima = 0;
+
+        for (const [producto, frecuencia] of frecuenciasPorProducto) {
+            if (frecuencia > frecuenciaMaxima) {
+                productoEstrella = producto;
+                frecuenciaMaxima = frecuencia;
+            }
+        }
+
+        estrellas.set(ciudad, productoEstrella);
+    }
+
+    return estrellas;
+}
+
+function primerClienteUnico(ventas) {
+    const comprasPorCliente = new Map();
+
+    for (const venta of ventas) {
+        comprasPorCliente.set(
+            venta.cliente,
+            (comprasPorCliente.get(venta.cliente) ?? 0) + 1
+        );
+    }
+
+    for (const venta of ventas) {
+        if (comprasPorCliente.get(venta.cliente) === 1) {
+            return venta.cliente;
+        }
+    }
+
+    return null;
+}
+
+function ventasValidas(ventas) {
+    return ventas.filter((venta) => venta.cantidad > 0);
+}
+
+function resumenVentas(ventas) {
+    return ventasValidas(ventas).map((venta) => ({
+        id: venta.id,
+        producto: venta.producto,
+        ciudad: venta.ciudad.trim().toLowerCase(),
+        total: valorVenta(venta),
+    }));
+}
+
 function unidadesPorProducto(ventas) {
     return ventas.reduce((totales, venta) => {
         if (venta.cantidad > 0) {
@@ -267,6 +393,7 @@ export {
     unidadesVendidasM,
     ventaMayor,
     ticketPromedio,
+    promedio,
     ventasPorCiudad,
     ventasPorCiudadM,
     totalPorCiudad,
@@ -276,6 +403,12 @@ export {
     clientesRecurrentes,
     clientesRecurrentesSet,
     comprasPorCliente,
+    comboRegaloFuerzaBruta,
+    comboRegalo,
+    productoEstrellaPorCiudad,
+    primerClienteUnico,
+    ventasValidas,
+    resumenVentas,
     unidadesPorProducto,
     topProductosPorValor,
     ventasDelDia,
